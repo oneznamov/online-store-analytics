@@ -7,7 +7,8 @@ CREATE TABLE shop.orders (
     customer_id int NOT NULL,
     order_date  date NOT NULL,
     source      nvarchar(30) NOT NULL,
-    INDEX ix_customer (customer_id, order_date)
+    INDEX ix_customer (customer_id, order_date),
+    INDEX ix_date (order_date)
 );
 IF OBJECT_ID('shop.order_lines') IS NULL
 CREATE TABLE shop.order_lines (

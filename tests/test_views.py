@@ -1,5 +1,6 @@
 from datetime import date
 
+import pymssql
 import pytest
 
 from etl.db import connect, create_database, run_scripts
@@ -44,6 +45,16 @@ def test_two_orders_in_a_month_count_one_customer(conn):
         (date(2026, 1, 1), 0, 2, 1.0), (date(2026, 1, 1), 1, 1, 0.5), (date(2026, 2, 1), 0, 1, 1.0)]
 
 
+def test_cohort_without_repeat_orders_is_zero(conn):
+    replace_orders(conn, ORDERS + [(6, 4, "2026-03-15", "Пошук")], LINES + [(6, 1, "Одяг", 1, 0, 10)])
+    try:
+        rows = fetch(conn, "SELECT customers, cohort_size FROM mart.v_cohort_retention "
+                           "WHERE cohort_month='2026-02-01' AND month_no=1")
+        assert rows == [(0, 1)]
+    finally:
+        replace_orders(conn, ORDERS, LINES)
+
+
 def test_return_rate(conn):
     rows = fetch(conn, "SELECT return_rate FROM mart.v_category_returns "
                        "WHERE order_month='2026-01-01' ORDER BY sold_qty, category")
@@ -61,6 +72,6 @@ def test_segments_as_of_date(conn, as_of, expected):
 
 
 def test_failed_reload_keeps_old_data(conn):
-    with pytest.raises(Exception):
+    with pytest.raises(pymssql.Error):
         replace_orders(conn, ORDERS[:1], [(1, 1, "Одяг", 1, 5, 100)])
     assert fetch(conn, "SELECT COUNT(*) FROM shop.orders") == [(5,)]

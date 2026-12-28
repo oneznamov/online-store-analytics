@@ -22,10 +22,19 @@ activity AS (
            COUNT(DISTINCT o.customer_id) AS customers
     FROM firsts f JOIN shop.orders o ON o.customer_id = f.customer_id
     GROUP BY f.cohort_month, DATEDIFF(month, f.cohort_month, o.order_date)
+),
+-- Months without repeat orders are kept as zero. Dropping them would overstate the average.
+last_month AS (SELECT MAX(order_date) AS last_date FROM shop.orders),
+numbers AS (
+    SELECT TOP (120) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1 AS month_no
+    FROM sys.all_objects
 )
-SELECT a.cohort_month, a.month_no, s.cohort_size, a.customers,
-       CAST(1.0 * a.customers / s.cohort_size AS decimal(6,4)) AS retention
-FROM activity a JOIN sizes s ON s.cohort_month = a.cohort_month;
+SELECT s.cohort_month, n.month_no, s.cohort_size, ISNULL(a.customers, 0) AS customers,
+       CAST(1.0 * ISNULL(a.customers, 0) / s.cohort_size AS decimal(6,4)) AS retention
+FROM sizes s
+CROSS JOIN last_month l
+JOIN numbers n ON n.month_no <= DATEDIFF(month, s.cohort_month, l.last_date)
+LEFT JOIN activity a ON a.cohort_month = s.cohort_month AND a.month_no = n.month_no;
 GO
 CREATE OR ALTER VIEW mart.v_category_returns AS
 SELECT DATEFROMPARTS(YEAR(o.order_date), MONTH(o.order_date), 1) AS order_month,
