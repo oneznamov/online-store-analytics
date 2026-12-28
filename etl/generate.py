@@ -6,7 +6,7 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 # category: (price from, price to, chance that a line is returned)
-CATEGORIES = {"Взуття": (1400, 4200, 0.18), "Одяг": (500, 2600, 0.12), "Аксесуари": (150, 900, 0.03)}
+CATEGORIES = {"Shoes": (1400, 4200, 0.18), "Clothing": (500, 2600, 0.12), "Accessories": (150, 900, 0.03)}
 END = date(2026, 6, 30)
 
 
@@ -17,7 +17,7 @@ def main():
         day = date(2026, 1, 1) + timedelta(days=rnd.randrange(180))
         while day <= END:
             orders.append([len(orders) + 1, customer, day.isoformat(),
-                           rnd.choice(["Пошук", "Соцмережі", "Email", "Прямий"])])
+                           rnd.choice(["Search", "Social", "Email", "Direct"])])
             for n in range(1, rnd.randint(1, 3) + 1):
                 category = rnd.choice(list(CATEGORIES))
                 low, high, returns = CATEGORIES[category]

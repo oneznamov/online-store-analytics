@@ -9,11 +9,11 @@ from etl.load import replace_orders
 # Customers 1 and 2 start in January; only customer 1 returns in February.
 ORDERS = [
     (1, 1, "2026-01-05", "Email"), (2, 1, "2026-02-10", "Email"), (3, 1, "2026-02-20", "Email"),
-    (4, 2, "2026-01-31", "Пошук"), (5, 3, "2026-02-01", "Пошук"),
+    (4, 2, "2026-01-31", "Search"), (5, 3, "2026-02-01", "Search"),
 ]
 LINES = [
-    (1, 1, "Одяг", 2, 1, 100), (1, 2, "Взуття", 1, 0, 500), (2, 1, "Одяг", 1, 0, 300),
-    (3, 1, "Одяг", 1, 0, 200), (4, 1, "Взуття", 1, 1, 900), (5, 1, "Одяг", 1, 0, 50),
+    (1, 1, "Clothing", 2, 1, 100), (1, 2, "Shoes", 1, 0, 500), (2, 1, "Clothing", 1, 0, 300),
+    (3, 1, "Clothing", 1, 0, 200), (4, 1, "Shoes", 1, 1, 900), (5, 1, "Clothing", 1, 0, 50),
 ]
 
 
@@ -46,7 +46,7 @@ def test_two_orders_in_a_month_count_one_customer(conn):
 
 
 def test_cohort_without_repeat_orders_is_zero(conn):
-    replace_orders(conn, ORDERS + [(6, 4, "2026-03-15", "Пошук")], LINES + [(6, 1, "Одяг", 1, 0, 10)])
+    replace_orders(conn, ORDERS + [(6, 4, "2026-03-15", "Search")], LINES + [(6, 1, "Clothing", 1, 0, 10)])
     try:
         rows = fetch(conn, "SELECT customers, cohort_size FROM mart.v_cohort_retention "
                            "WHERE cohort_month='2026-02-01' AND month_no=1")
@@ -62,9 +62,9 @@ def test_return_rate(conn):
 
 
 @pytest.mark.parametrize("as_of, expected", [
-    ("2026-02-28", {1: "Постійні", 2: "Нові", 3: "Нові"}),
-    ("2026-02-15", {1: "Повторні", 2: "Нові", 3: "Нові"}),
-    ("2026-06-30", {1: "Повернути", 2: "Неактивні", 3: "Неактивні"}),
+    ("2026-02-28", {1: "Loyal", 2: "New", 3: "New"}),
+    ("2026-02-15", {1: "Repeat", 2: "New", 3: "New"}),
+    ("2026-06-30", {1: "Win back", 2: "Inactive", 3: "Inactive"}),
 ])
 def test_segments_as_of_date(conn, as_of, expected):
     assert dict(fetch(conn, "SELECT customer_id, segment "
@@ -73,5 +73,5 @@ def test_segments_as_of_date(conn, as_of, expected):
 
 def test_failed_reload_keeps_old_data(conn):
     with pytest.raises(pymssql.Error):
-        replace_orders(conn, ORDERS[:1], [(1, 1, "Одяг", 1, 5, 100)])
+        replace_orders(conn, ORDERS[:1], [(1, 1, "Clothing", 1, 5, 100)])
     assert fetch(conn, "SELECT COUNT(*) FROM shop.orders") == [(5,)]

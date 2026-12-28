@@ -60,11 +60,11 @@ WITH totals AS (
 )
 SELECT *,
        CASE
-           WHEN days_since_order > 90 AND orders >= 3 THEN N'Повернути'
-           WHEN days_since_order > 90 THEN N'Неактивні'
-           WHEN orders >= 3 THEN N'Постійні'
-           WHEN orders = 2 THEN N'Повторні'
-           ELSE N'Нові'
+           WHEN days_since_order > 90 AND orders >= 3 THEN N'Win back'
+           WHEN days_since_order > 90 THEN N'Inactive'
+           WHEN orders >= 3 THEN N'Loyal'
+           WHEN orders = 2 THEN N'Repeat'
+           ELSE N'New'
        END AS segment
 FROM totals;
 GO

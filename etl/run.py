@@ -18,9 +18,9 @@ def main():
         replace_orders(conn, read("orders.csv"), read("order_lines.csv"))
         with conn.cursor() as cur:
             for title, sql in (
-                ("Утримання через місяць", "SELECT cohort_month, cohort_size, retention "
+                ("Retention after one month", "SELECT cohort_month, cohort_size, retention "
                  "FROM mart.v_cohort_retention WHERE month_no = 1 ORDER BY cohort_month"),
-                ("Сегменти на 30.06.2026", "SELECT segment, COUNT(*), SUM(net_revenue) "
+                ("Segments as of 2026-06-30", "SELECT segment, COUNT(*), SUM(net_revenue) "
                  "FROM mart.customer_segments('2026-06-30') GROUP BY segment ORDER BY 3 DESC"),
             ):
                 print(title)

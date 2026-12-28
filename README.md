@@ -1,46 +1,46 @@
-# Аналітика онлайн-магазину: повторні покупки й повернення
+# Online store analytics: repeat purchases and returns
 
-Сектор: B2C, одяг і взуття онлайн. Усі дані синтетичні.
+Sector: B2C, online clothing and shoes. All data is synthetic.
 
-Проєкт відповідає на три питання: скільки клієнтів купують повторно, кого варто повернути і в яких категоріях найбільше повернень. Розрахунки зроблені в SQL Server, тому Excel і Power BI показують однакові цифри.
+The project answers three questions: how many customers buy again, whom to win back, and which categories are returned most. The calculations live in SQL Server, so Excel and Power BI show the same figures.
 
-| Об'єкт | Що показує |
+| Object | What it shows |
 |---|---|
-| `mart.v_orders` | замовлення з валовим і чистим доходом (без повернень) |
-| `mart.v_cohort_retention` | частка клієнтів, що купили знову через N місяців |
-| `mart.v_category_returns` | частка повернень за категорією і місяцем |
-| `mart.customer_segments(@as_of)` | сегмент кожного клієнта на вибрану дату |
+| `mart.v_orders` | orders with gross and net revenue (net excludes returns) |
+| `mart.v_cohort_retention` | share of customers who bought again N months later |
+| `mart.v_category_returns` | return rate by category and month |
+| `mart.customer_segments(@as_of)` | each customer's segment on a given date |
 
-## Сегменти
+## Segments
 
-| Сегмент | Умова |
+| Segment | Rule |
 |---|---|
-| Нові | 1 замовлення, останнє до 90 днів тому |
-| Повторні | 2 замовлення, останнє до 90 днів тому |
-| Постійні | від 3 замовлень, останнє до 90 днів тому |
-| Повернути | від 3 замовлень, понад 90 днів без покупок |
-| Неактивні | 1–2 замовлення, понад 90 днів без покупок |
+| New | 1 order, within the last 90 days |
+| Repeat | 2 orders, the latest within 90 days |
+| Loyal | 3 or more orders, the latest within 90 days |
+| Win back | 3 or more orders, none for over 90 days |
+| Inactive | 1–2 orders, none for over 90 days |
 
-## Чому зроблено саме так
+## Design decisions
 
-- **Формули живуть у SQL.** Одне визначення доходу й повернень для всіх звітів, його можна покрити тестами.
-- **Когорти без повторних покупок показані як 0.** Якби ці рядки зникали, середнє утримання було б завищеним.
-- **Сегменти рахуються на дату.** Звіт за минулий місяць можна відтворити. Виняток: повернення, оформлені пізніше, зменшують дохід і в минулих звітах, бо дати повернення в даних немає.
-- **Повне перезавантаження в одній транзакції.** Для такого обсягу це простіше й надійніше за інкрементальне. Коли замовлень стануть мільйони, варто додати завантаження за датою зміни.
+- **Formulas live in SQL.** Every report shares one definition of revenue and returns, and it can be tested.
+- **Cohorts without repeat orders are shown as 0.** Dropping those rows would overstate average retention.
+- **Segments are calculated as of a date.** Last month's report can be reproduced. One exception: later returns also reduce revenue in past reports, because the data has no return date.
+- **Full reload in one transaction.** At this volume it is simpler and safer than an incremental load. With millions of orders, load by modification date instead.
 
-Останній місяць у даних може бути неповним, тому його утримання порівнюйте обережно.
+The last month in the data may be incomplete, so compare its retention with care.
 
-## Запуск
+## Running it
 
-Потрібні Python 3.9+ і SQL Server 2016 SP1 або новіший.
+Requires Python 3.9+ and SQL Server 2016 SP1 or later.
 
 ```bash
 pip install -r requirements.txt
-export MSSQL_PASSWORD='...'   # також MSSQL_HOST, MSSQL_PORT, MSSQL_USER, MSSQL_DB
+export MSSQL_PASSWORD='...'   # also MSSQL_HOST, MSSQL_PORT, MSSQL_USER, MSSQL_DB
 python -m etl.run
 python -m pytest
 ```
 
-Запускайте на окремій базі: і завантаження, і тести повністю замінюють таблиці замовлень. У GitHub Actions тести працюють на SQL Server 2022.
+Use a separate database: both the load and the tests replace the order tables completely. GitHub Actions runs the tests on SQL Server 2022.
 
-У `powerbi/measures.dax` є міри для Power BI. Готового файлу `.pbix` у репозиторії немає.
+`powerbi/measures.dax` contains measures for Power BI. The repository does not include a `.pbix` file.
