@@ -1,24 +1,39 @@
 IF SCHEMA_ID('shop') IS NULL EXEC('CREATE SCHEMA shop');
 IF SCHEMA_ID('mart') IS NULL EXEC('CREATE SCHEMA mart');
 GO
+IF OBJECT_ID('shop.products') IS NULL
+CREATE TABLE shop.products (
+    stock_code varchar(20) PRIMARY KEY,
+    name       nvarchar(100) NOT NULL
+);
 IF OBJECT_ID('shop.orders') IS NULL
 CREATE TABLE shop.orders (
-    order_id    int PRIMARY KEY,
+    order_id    varchar(10) PRIMARY KEY,
     customer_id int NOT NULL,
     order_date  date NOT NULL,
-    source      nvarchar(30) NOT NULL,
+    country     nvarchar(50) NOT NULL,
     INDEX ix_customer (customer_id, order_date),
     INDEX ix_date (order_date)
 );
+-- An order can hold the same product at two prices, so price is part of the key.
 IF OBJECT_ID('shop.order_lines') IS NULL
 CREATE TABLE shop.order_lines (
-    order_id     int NOT NULL REFERENCES shop.orders(order_id),
-    line_no      int NOT NULL,
-    category     nvarchar(50) NOT NULL,
-    qty          int NOT NULL CHECK (qty > 0),
-    returned_qty int NOT NULL DEFAULT 0,
-    price        decimal(10,2) NOT NULL,
-    PRIMARY KEY (order_id, line_no),
-    CHECK (returned_qty BETWEEN 0 AND qty)
+    order_id   varchar(10) NOT NULL REFERENCES shop.orders(order_id),
+    stock_code varchar(20) NOT NULL REFERENCES shop.products(stock_code),
+    price      decimal(10,2) NOT NULL CHECK (price > 0),
+    qty        int NOT NULL CHECK (qty > 0),
+    PRIMARY KEY (order_id, stock_code, price)
+);
+-- The source does not say which order a return belongs to.
+IF OBJECT_ID('shop.returns') IS NULL
+CREATE TABLE shop.returns (
+    return_id   varchar(10) NOT NULL,
+    customer_id int NOT NULL,
+    return_date date NOT NULL,
+    stock_code  varchar(20) NOT NULL REFERENCES shop.products(stock_code),
+    price       decimal(10,2) NOT NULL CHECK (price > 0),
+    qty         int NOT NULL CHECK (qty > 0),
+    PRIMARY KEY (return_id, stock_code, price),
+    INDEX ix_customer (customer_id, return_date)
 );
 GO

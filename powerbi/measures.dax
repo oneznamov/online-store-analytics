@@ -1,17 +1,21 @@
-// Tables: Orders = mart.v_orders, Retention = mart.v_cohort_retention,
-// Returns = mart.v_category_returns, Dates = calendar marked as a date table.
+// Tables: Orders = mart.v_orders, Monthly = mart.v_monthly_sales,
+// Retention = mart.v_cohort_retention, Dates = calendar marked as a date table,
+// related to Orders[order_date] and Monthly[sales_month].
 
-Net Revenue = SUM ( Orders[net_revenue] )
+Revenue = SUM ( Orders[revenue] )
 
 Order Count = COUNTROWS ( Orders )
 
-Average Order = DIVIDE ( [Net Revenue], [Order Count] )
+Average Order = DIVIDE ( [Revenue], [Order Count] )
 
-Net Revenue PM = CALCULATE ( [Net Revenue], DATEADD ( Dates[Date], -1, MONTH ) )
+Revenue PM = CALCULATE ( [Revenue], DATEADD ( Dates[Date], -1, MONTH ) )
 
-Net Revenue MoM % = DIVIDE ( [Net Revenue] - [Net Revenue PM], [Net Revenue PM] )
+Revenue MoM % = DIVIDE ( [Revenue] - [Revenue PM], [Revenue PM] )
 
-Return Rate = DIVIDE ( SUM ( Returns[returned_qty] ), SUM ( Returns[sold_qty] ) )
+// Monthly table: use with months or longer periods only.
+Net Revenue = SUM ( Monthly[net_revenue] )
+
+Return Rate = DIVIDE ( SUM ( Monthly[returned] ), SUM ( Monthly[revenue] ) )
 
 // Weighted by cohort size. Use with month_no on columns.
 Retention % = DIVIDE ( SUM ( Retention[customers] ), SUM ( Retention[cohort_size] ) )
